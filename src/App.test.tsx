@@ -17,6 +17,18 @@ describe("mate archive", () => {
     expect(screen.queryByText(/selected finishes first/i)).not.toBeInTheDocument();
   });
 
+  it("uses one clear link back to Prasanna's home page", () => {
+    render(<App />);
+    const siteNav = within(screen.getByRole("navigation", { name: "Site" }));
+
+    expect(siteNav.getAllByRole("link")).toHaveLength(1);
+    expect(siteNav.getByRole("link", { name: "Prasanna Kotyal" })).toHaveAttribute(
+      "href",
+      "https://prasannakotyal.com/",
+    );
+    expect(siteNav.queryByText("Back home")).not.toBeInTheDocument();
+  });
+
   it("filters by account and pattern", async () => {
     const user = userEvent.setup();
     render(<App />);

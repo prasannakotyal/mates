@@ -54,8 +54,7 @@ p, h1, h2, h3 { margin-top: 0; }
 
 .brand { font-weight: 550; text-decoration: none; }
 .current-page { color: var(--ink-secondary); }
-.home-link { justify-self: end; color: var(--ink-secondary); text-underline-offset: 4px; }
-.brand:hover, .home-link:hover { color: var(--ink); }
+.brand:hover { color: var(--ink); }
 
 .archive-heading {
   display: grid;
@@ -334,8 +333,7 @@ h1 {
   .site-header, .archive-main, .site-footer { width: min(calc(100% - 32px), 1440px); }
   .brand { font-size: 0.8125rem; }
   .current-page { display: none; }
-  .topbar { grid-template-columns: 1fr auto; }
-  .home-link { font-size: 0.8125rem; }
+  .topbar { grid-template-columns: 1fr; }
 
   .archive-heading { padding-block: 40px 48px; }
   .archive-summary > p:first-child { line-height: 1.55; }
