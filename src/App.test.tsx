@@ -8,7 +8,7 @@ describe("mate archive", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: "My checkmates" })).toBeInTheDocument();
-    expect(screen.getByText(/467 checkmates from my chess.com games/i)).toBeInTheDocument();
+    expect(screen.getByText(/checkmates from my chess.com games on/i)).toBeInTheDocument();
     expect(screen.getByText(/last five moves by each side before checkmate/i)).toBeInTheDocument();
     expect(screen.getByRole("list", { name: /checkmate archive/i })).toBeInTheDocument();
     expect(screen.queryByText(/games checked/i)).not.toBeInTheDocument();
@@ -20,12 +20,24 @@ describe("mate archive", () => {
   it("filters by account and pattern", async () => {
     const user = userEvent.setup();
     render(<App />);
+    const archive = within(screen.getByRole("list", { name: /checkmate archive/i }));
 
-    await user.click(screen.getByRole("button", { name: /@yamaguru 246/i }));
-    expect(screen.getByText("246 mates found")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "@yamaguru" }));
+    expect(archive.getAllByText("@yamaguru")).toHaveLength(12);
+    expect(archive.queryByText("@pksike")).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByRole("combobox", { name: /pattern/i }), "smothered mate");
-    expect(screen.getByText("1 mates found")).toBeInTheDocument();
+    expect(archive.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("does not turn the growing archive into a scoreboard", () => {
+    render(<App />);
+
+    expect(screen.getByRole("button", { name: "All" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "@yamaguru" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "@pksike" })).toBeInTheDocument();
+    expect(screen.queryByText(/\b(?:467|246|221)\b/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ mates found/)).not.toBeInTheDocument();
   });
 
   it("loads the archive in bounded batches", async () => {

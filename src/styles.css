@@ -85,14 +85,12 @@ h1 {
 }
 
 .archive-summary > p:first-child {
-  margin-bottom: 22px;
+  margin-bottom: 0;
   font-size: clamp(1rem, 1.3vw, 1.125rem);
   line-height: 1.6;
 }
 
 .archive-summary strong { font-weight: 550; }
-.account-summary { margin-bottom: 0; color: var(--ink-secondary); font-size: 0.875rem; }
-.account-summary span { margin-inline: 10px; color: var(--ink-tertiary); }
 
 .archive-main { padding-bottom: 120px; }
 
@@ -163,19 +161,12 @@ h1 {
 .sequence-control button:active,
 .load-more:active { transform: scale(0.97); }
 
-.result-line {
-  display: flex;
-  padding-block: 22px 18px;
-  color: var(--ink-secondary);
-  font-size: 0.8125rem;
-}
-
 .mate-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: clamp(24px, 3.25vw, 52px);
   row-gap: clamp(64px, 7vw, 104px);
-  margin: 0;
+  margin: 40px 0 0;
   padding: 0;
   list-style: none;
 }

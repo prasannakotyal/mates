@@ -65,12 +65,9 @@ export default function App() {
           </div>
           <div className="archive-summary">
             <p>
-              {mateData.mateCount} checkmates from my Chess.com games, collected across
-              <strong> yamaguru</strong> and <strong>pksike</strong>. Each board replays the
-              last five moves by each side before checkmate.
-            </p>
-            <p className="account-summary">
-              yamaguru {mateData.accounts.yamaguru} <span aria-hidden="true">·</span> pksike {mateData.accounts.pksike}
+              Checkmates from my Chess.com games on <strong>yamaguru</strong> and
+              <strong> pksike</strong>. Each board replays the last five moves by each side
+              before checkmate.
             </p>
           </div>
         </div>
@@ -86,7 +83,7 @@ export default function App() {
                 aria-pressed={account === handle}
                 onClick={() => chooseAccount(handle)}
               >
-                {handle === "all" ? `All ${mateData.mateCount}` : `@${handle} ${mateData.accounts[handle]}`}
+                {handle === "all" ? "All" : `@${handle}`}
               </button>
             ))}
           </nav>
@@ -107,10 +104,6 @@ export default function App() {
             <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>
             {playing ? "Pause boards" : "Play boards"}
           </button>
-        </div>
-
-        <div className="result-line" aria-live="polite">
-          <span>{filteredMates.length} mates found</span>
         </div>
 
         <ol className="mate-grid" aria-label="Checkmate archive">

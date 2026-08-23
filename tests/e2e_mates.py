@@ -51,13 +51,14 @@ with sync_playwright() as playwright:
     assert first_sequence.get_by_role("button", name="Play sequence against archangeliX").is_visible()
     page.screenshot(path="/tmp/mates-desktop.png", full_page=True)
 
-    page.get_by_role("button", name="@yamaguru 246").click()
-    assert page.get_by_text("246 mates found").is_visible()
+    page.get_by_role("button", name="@yamaguru", exact=True).click()
+    assert archive.get_by_text("@pksike", exact=True).count() == 0
+    assert archive.get_by_text("@yamaguru", exact=True).count() == 12
     page.get_by_role("combobox", name="Pattern").select_option("smothered mate")
-    assert page.get_by_text("1 mates found").is_visible()
+    assert archive.get_by_role("listitem").count() == 1
 
     page.set_viewport_size({"width": 390, "height": 844})
-    page.get_by_role("button", name="All 467").click()
+    page.get_by_role("button", name="All", exact=True).click()
     page.get_by_role("combobox", name="Pattern").select_option("all patterns")
     page.evaluate("window.scrollTo(0, 0)")
     viewport_width, document_width = page.evaluate("[window.innerWidth, document.documentElement.scrollWidth]")

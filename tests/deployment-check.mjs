@@ -24,6 +24,8 @@ test("the standalone build has no /mates/ asset dependency", async () => {
     assert.match(html, /href="\/favicon\.svg"/);
     assert.match(html, /rel="canonical" href="https:\/\/mates\.prasannakotyal\.com\/"/);
     assert.match(html, /property="og:url" content="https:\/\/mates\.prasannakotyal\.com\/"/);
+    assert.doesNotMatch(html, /name="description" content="[^"]*\b467\b/);
+    assert.doesNotMatch(html, /property="og:description" content="[^"]*\b467\b/);
     assert.doesNotMatch(html, /\/mates\//);
   } finally {
     await rm(outputDirectory, { recursive: true });
