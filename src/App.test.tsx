@@ -1,0 +1,80 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import App from "./App";
+
+describe("mate archive", () => {
+  it("opens as Prasanna's personal mate record", () => {
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: "My checkmates" })).toBeInTheDocument();
+    expect(screen.getByText(/467 checkmates from my chess.com games/i)).toBeInTheDocument();
+    expect(screen.getByText(/last five moves by each side before checkmate/i)).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: /checkmate archive/i })).toBeInTheDocument();
+    expect(screen.queryByText(/games checked/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/all killers/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/read the method/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/selected finishes first/i)).not.toBeInTheDocument();
+  });
+
+  it("filters by account and pattern", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /@yamaguru 246/i }));
+    expect(screen.getByText("246 mates found")).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole("combobox", { name: /pattern/i }), "smothered mate");
+    expect(screen.getByText("1 mates found")).toBeInTheDocument();
+  });
+
+  it("loads the archive in bounded batches", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const archive = within(screen.getByRole("list", { name: /checkmate archive/i }));
+
+    expect(archive.getAllByRole("listitem")).toHaveLength(12);
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    expect(archive.getAllByRole("listitem")).toHaveLength(24);
+  });
+
+  it("lets visitors pause all board loops", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /pause boards/i }));
+    expect(screen.getByRole("button", { name: /play boards/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /sequence paused for/i })[0]).toBeDisabled();
+  });
+
+  it("gives every visible mate a clear sequence control", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const controls = screen.getAllByRole("button", { name: /pause sequence against/i });
+    expect(controls).toHaveLength(12);
+    expect(screen.getAllByText(/ready · \d+ moves/i)).toHaveLength(12);
+
+    await user.click(controls[0]);
+    expect(screen.getByRole("button", { name: /play sequence against archangeliX/i })).toBeInTheDocument();
+  });
+
+  it("keeps decorative chess pieces out of the keyboard controls", () => {
+    render(<App />);
+
+    expect(screen.queryAllByRole("button", { name: "" })).toHaveLength(0);
+  });
+
+  it("states Prasanna's side on every card without generated captions", () => {
+    render(<App />);
+    const archive = within(screen.getByRole("list", { name: /checkmate archive/i }));
+    const cards = archive.getAllByRole("listitem");
+
+    expect(within(cards[0]).getByText("Played as White")).toBeInTheDocument();
+    expect(within(cards[1]).getByText("Played as Black")).toBeInTheDocument();
+    for (const card of cards) {
+      expect(within(card).getByText(/Played as (White|Black)/)).toBeInTheDocument();
+    }
+    expect(archive.queryByText(/queen sacrifice/i)).not.toBeInTheDocument();
+  });
+});

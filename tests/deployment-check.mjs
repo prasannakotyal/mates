@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import test from "node:test";
+
+const execFileAsync = promisify(execFile);
+const projectRoot = new URL("../", import.meta.url).pathname;
+
+test("the standalone build has no /mates/ asset dependency", async () => {
+  const outputDirectory = await mkdtemp(join(tmpdir(), "mates-subdomain-"));
+
+  try {
+    await execFileAsync(
+      "npm",
+      ["run", "build:subdomain", "--", "--outDir", outputDirectory],
+      { cwd: projectRoot },
+    );
+    const html = await readFile(join(outputDirectory, "index.html"), "utf8");
+
+    assert.match(html, /src="\/assets\//);
+    assert.match(html, /href="\/favicon\.svg"/);
+    assert.doesNotMatch(html, /\/mates\//);
+  } finally {
+    await rm(outputDirectory, { recursive: true });
+  }
+});

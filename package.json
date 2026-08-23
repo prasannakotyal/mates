@@ -1,0 +1,35 @@
+{
+  "name": "mates",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "open": "vite --open /mates/",
+    "data": "UV_CACHE_DIR=/tmp/mates-uv-cache uv run --with python-chess python scripts/build_mates.py",
+    "build": "tsc -b && vite build",
+    "build:subdomain": "tsc -b && vite build --base=/",
+    "preview": "vite preview",
+    "preview:subdomain": "vite preview --base=/",
+    "test": "vitest run && node --test tests/deployment-check.mjs",
+    "test:data": "UV_CACHE_DIR=/tmp/mates-uv-cache uv run --with python-chess python scripts/test_build_mates.py",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "react": "latest",
+    "react-chessboard": "^5.12.1",
+    "react-dom": "latest",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "latest",
+    "@testing-library/react": "latest",
+    "@testing-library/user-event": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "jsdom": "latest",
+    "typescript": "latest",
+    "vitest": "latest"
+  }
+}
