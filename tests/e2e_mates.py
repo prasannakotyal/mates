@@ -22,6 +22,7 @@ with sync_playwright() as playwright:
     assert site_nav.get_by_role("link").count() == 1
     assert site_nav.get_by_role("link", name="Prasanna Kotyal", exact=True).is_visible()
     assert page.get_by_text("Back home", exact=True).count() == 0
+    assert site_nav.get_by_text("Mates", exact=True).count() == 0
     assert page.locator('meta[name="theme-color"]').get_attribute("content") == "#ffffff"
     assert "personal archive" in page.locator('meta[property="og:description"]').get_attribute("content").lower()
     assert page.get_by_role("heading", name="My checkmates").is_visible()

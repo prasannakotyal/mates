@@ -27,6 +27,7 @@ describe("mate archive", () => {
       "https://prasannakotyal.com/",
     );
     expect(siteNav.queryByText("Back home")).not.toBeInTheDocument();
+    expect(siteNav.queryByText("Mates")).not.toBeInTheDocument();
   });
 
   it("filters by account and pattern", async () => {

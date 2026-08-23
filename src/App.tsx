@@ -54,7 +54,6 @@ export default function App() {
       <header className="site-header" id="top">
         <nav className="topbar" aria-label="Site">
           <a className="brand" href="https://prasannakotyal.com/">Prasanna Kotyal</a>
-          <span className="current-page">Mates</span>
         </nav>
 
         <div className="archive-heading">

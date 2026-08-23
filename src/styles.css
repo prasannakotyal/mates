@@ -44,8 +44,7 @@ p, h1, h2, h3 { margin-top: 0; }
 }
 
 .topbar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: center;
   min-height: 72px;
   border-bottom: 1px solid var(--border);
@@ -53,7 +52,6 @@ p, h1, h2, h3 { margin-top: 0; }
 }
 
 .brand { font-weight: 550; text-decoration: none; }
-.current-page { color: var(--ink-secondary); }
 .brand:hover { color: var(--ink); }
 
 .archive-heading {
@@ -332,8 +330,6 @@ h1 {
 @media (max-width: 540px) {
   .site-header, .archive-main, .site-footer { width: min(calc(100% - 32px), 1440px); }
   .brand { font-size: 0.8125rem; }
-  .current-page { display: none; }
-  .topbar { grid-template-columns: 1fr; }
 
   .archive-heading { padding-block: 40px 48px; }
   .archive-summary > p:first-child { line-height: 1.55; }
