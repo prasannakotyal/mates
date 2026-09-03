@@ -39,8 +39,24 @@ describe("mate archive", () => {
     expect(archive.getAllByText("yamaguru")).toHaveLength(12);
     expect(archive.queryByText("@pksike")).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByRole("combobox", { name: /pattern/i }), "smothered mate");
+    await user.click(screen.getByRole("button", { name: /all patterns/i }));
+    await user.click(screen.getByRole("option", { name: "smothered mate" }));
     expect(archive.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("does not refilter while browsing patterns", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const archive = within(screen.getByRole("list", { name: /checkmate archive/i }));
+
+    await user.click(screen.getByRole("button", { name: /all patterns/i }));
+    expect(screen.getByRole("listbox", { name: /pattern/i })).toBeInTheDocument();
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(archive.getAllByRole("listitem")).toHaveLength(12);
+    expect(screen.getByRole("listbox", { name: /pattern/i })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox", { name: /pattern/i })).not.toBeInTheDocument();
+    expect(archive.getAllByRole("listitem")).toHaveLength(12);
   });
 
   it("does not turn the growing archive into a scoreboard", () => {

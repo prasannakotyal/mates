@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatedBoard } from "./AnimatedBoard";
 import {
   accountFilters,
@@ -9,6 +9,82 @@ import {
 } from "./mates";
 
 const PAGE_SIZE = 12;
+
+function MotifMenu({ motif, onChoose }: { motif: MotifFilter; onChoose: (next: MotifFilter) => void }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setActive(Math.max(0, motifFilters.indexOf(motif)));
+    function onPointerDown(event: MouseEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open, motif]);
+
+  function commit(next: MotifFilter) {
+    onChoose(next);
+    setOpen(false);
+  }
+
+  function onMenuKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((index) => (index + step + motifFilters.length) % motifFilters.length);
+    } else if (event.key === "Enter" || event.key === " ") {
+      if (open) {
+        event.preventDefault();
+        commit(motifFilters[active]);
+      }
+    } else if (event.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="motif-filter" ref={rootRef}>
+      <span id="pattern-label">Pattern</span>
+      <div className="motif-menu">
+        <button
+          type="button"
+          id="motif-button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-labelledby="pattern-label motif-button"
+          onClick={() => setOpen((value) => !value)}
+          onKeyDown={onMenuKeyDown}
+        >
+          {motif}
+          <span aria-hidden="true">▾</span>
+        </button>
+        {open && (
+          <ul role="listbox" aria-label="Pattern">
+            {motifFilters.map((pattern, index) => (
+              <li
+                key={pattern}
+                role="option"
+                aria-selected={pattern === motif}
+                data-active={index === active || undefined}
+                onClick={() => commit(pattern)}
+                onMouseEnter={() => setActive(index)}
+              >
+                {pattern}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en", {
@@ -86,12 +162,7 @@ export default function App() {
             ))}
           </nav>
 
-          <label className="motif-filter">
-            <span>Pattern</span>
-            <select aria-label="Pattern" value={motif} onChange={(event) => chooseMotif(event.target.value as MotifFilter)}>
-              {motifFilters.map((pattern) => <option key={pattern}>{pattern}</option>)}
-            </select>
-          </label>
+          <MotifMenu motif={motif} onChoose={chooseMotif} />
 
           <button
             className="motion-toggle"

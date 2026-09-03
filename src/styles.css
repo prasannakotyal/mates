@@ -139,16 +139,58 @@ h1 {
   font-size: 0.8125rem;
 }
 
-.motif-filter select {
+.motif-menu { position: relative; }
+
+.motif-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   height: 40px;
   max-width: 180px;
-  padding: 0 32px 0 12px;
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
   color: var(--ink);
   background: var(--canvas);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.motif-menu > button:hover { background: var(--hover-fill); }
+
+.motif-menu > button span { font-size: 0.625rem; color: var(--ink-tertiary); }
+
+.motif-menu ul {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 100%;
+  max-height: 264px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--canvas);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
+}
+
+.motif-menu li {
+  padding: 10px 12px;
+  border-radius: 5px;
+  color: var(--ink-secondary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
   cursor: pointer;
 }
+
+.motif-menu li[data-active] { color: var(--ink); background: var(--hover-fill); }
+.motif-menu li[aria-selected="true"] { font-weight: 650; }
 
 .motion-toggle { display: flex; align-items: center; gap: 8px; }
 .motion-toggle span { width: 12px; font-size: 0.7rem; text-align: center; }
@@ -412,7 +454,7 @@ h1 {
   .account-filters { grid-column: 1 / -1; padding-bottom: 2px; }
   .account-filters button { flex: 1 0 auto; }
   .motif-filter { padding-left: 0; }
-  .motif-filter select { max-width: 170px; }
+  .motif-menu > button { max-width: 170px; }
   .mate-grid { row-gap: 64px; }
   .site-footer { grid-template-columns: 1fr auto; }
   .site-footer p { display: none; }
