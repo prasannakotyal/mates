@@ -36,7 +36,7 @@ describe("mate archive", () => {
     const archive = within(screen.getByRole("list", { name: /checkmate archive/i }));
 
     await user.click(screen.getByRole("button", { name: "@yamaguru" }));
-    expect(archive.getAllByText("@yamaguru")).toHaveLength(12);
+    expect(archive.getAllByText("yamaguru")).toHaveLength(12);
     expect(archive.queryByText("@pksike")).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByRole("combobox", { name: /pattern/i }), "smothered mate");
@@ -78,7 +78,7 @@ describe("mate archive", () => {
 
     const controls = screen.getAllByRole("button", { name: /pause sequence against/i });
     expect(controls).toHaveLength(12);
-    expect(screen.getAllByText(/ready · \d+ moves/i)).toHaveLength(12);
+    expect(screen.getAllByText("Start position")).toHaveLength(12);
 
     await user.click(controls[0]);
     expect(screen.getByRole("button", { name: /play sequence against archangeliX/i })).toBeInTheDocument();
@@ -90,15 +90,17 @@ describe("mate archive", () => {
     expect(screen.queryAllByRole("button", { name: "" })).toHaveLength(0);
   });
 
-  it("states Prasanna's side on every card without generated captions", () => {
+  it("shows plain handles with no redundant vs line", () => {
     render(<App />);
     const archive = within(screen.getByRole("list", { name: /checkmate archive/i }));
     const cards = archive.getAllByRole("listitem");
 
-    expect(within(cards[0]).getByText("Played as White")).toBeInTheDocument();
-    expect(within(cards[1]).getByText("Played as Black")).toBeInTheDocument();
+    expect(within(cards[0]).getByText("archangeliX")).toBeInTheDocument();
+    expect(within(cards[0]).getByText("pksike")).toBeInTheDocument();
     for (const card of cards) {
-      expect(within(card).getByText(/Played as (White|Black)/)).toBeInTheDocument();
+      expect(within(card).queryByText(/vs /)).not.toBeInTheDocument();
+      expect(within(card).queryByText(/@\w/)).not.toBeInTheDocument();
+      expect(card.querySelector(".side-marker")).toBeNull();
     }
     expect(archive.queryByText(/queen sacrifice/i)).not.toBeInTheDocument();
   });

@@ -110,20 +110,9 @@ export default function App() {
             return (
               <li key={mate.id}>
                 <article className="mate-card">
-                  <div className="card-index">
-                    <span>#{String(rank).padStart(3, "0")}</span>
-                    <span>@{mate.account}</span>
-                  </div>
-                  <AnimatedBoard mate={mate} playing={playing} />
-                  <div className="card-copy">
-                    <h3>vs {mate.opponent}</h3>
-                    <p className="player-side">
-                      <span className={`side-marker side-marker--${mate.orientation}`} aria-hidden="true" />
-                      Played as {mate.orientation === "white" ? "White" : "Black"}
-                    </p>
-                  </div>
+                  <AnimatedBoard mate={mate} playing={playing} boardNumber={`Board ${String(rank).padStart(2, "0")}`} />
                   <footer className="card-footer">
-                    <span>{formatDate(mate.date)} · {mate.timeClass}</span>
+                    <span>{formatDate(mate.date)}</span>
                     <a href={mate.url} target="_blank" rel="noreferrer">Open game <span aria-hidden="true">↗</span></a>
                   </footer>
                 </article>

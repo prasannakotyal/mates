@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chessboard, type ChessboardOptions } from "react-chessboard";
 import type { BoardPiece, Mate, PieceType } from "./mates";
+import {
+  clockForFrame,
+  evaluateFrame,
+  evalToScale,
+  formatClock,
+  formatEval,
+  moveNumberLabel,
+  parseClockSeconds,
+} from "./matchSim";
 
 const fenPieces: Record<PieceType, string> = {
   pawn: "p",
@@ -42,9 +51,10 @@ function positionFen(pieces: BoardPiece[]) {
 type AnimatedBoardProps = {
   mate: Mate;
   playing: boolean;
+  boardNumber?: string;
 };
 
-export function AnimatedBoard({ mate, playing }: AnimatedBoardProps) {
+export function AnimatedBoard({ mate, playing, boardNumber }: AnimatedBoardProps) {
   const [frameIndex, setFrameIndex] = useState(0);
   const [locallyPaused, setLocallyPaused] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -94,13 +104,33 @@ export function AnimatedBoard({ mate, playing }: AnimatedBoardProps) {
     return () => window.clearTimeout(timeout);
   }, [active, frameIndex, mate.frames.length, resetting]);
 
+  const moverColors = useMemo(
+    () => mate.frames.slice(1).map((entry) => entry.move?.color ?? "white"),
+    [mate.frames],
+  );
+  const startSeconds = useMemo(() => parseClockSeconds(mate.timeControl), [mate.timeControl]);
+  const clocks = clockForFrame(startSeconds, moverColors, frameIndex);
+  const score = evaluateFrame(frame.pieces, currentMove);
+  const scale = evalToScale(score);
+  const moveText = moveNumberLabel(mate, frameIndex);
+  const evalText = formatEval(score);
+  const nextMover = frameIndex < moverColors.length ? moverColors[frameIndex] : null;
+  const topIsBlack = mate.orientation === "white";
+  const topName = mate.opponent;
+  const bottomName = mate.account;
+  const topClock = topIsBlack ? clocks.black : clocks.white;
+  const bottomClock = topIsBlack ? clocks.white : clocks.black;
+  const topActive = nextMover === (topIsBlack ? "black" : "white");
+  const bottomActive = nextMover === (topIsBlack ? "white" : "black");
+  const primaryMotif = mate.timeClass;
+
   const boardOptions = useMemo<ChessboardOptions>(() => {
     const squareStyles: ChessboardOptions["squareStyles"] = {};
     if (currentMove) {
-      squareStyles[currentMove.from] = { background: "rgb(0 0 0 / 10%)" };
+      squareStyles[currentMove.from] = { background: "#ded8b8" };
       squareStyles[currentMove.to] = {
-        background: currentMove.mate ? "rgb(0 0 0 / 28%)" : "rgb(0 0 0 / 16%)",
-        boxShadow: currentMove.mate ? "inset 0 0 0 3px #000" : undefined,
+        background: "#e6d492",
+        boxShadow: currentMove.mate ? "inset 0 0 0 3px rgb(0 0 0 / 45%)" : undefined,
       };
     }
 
@@ -114,30 +144,58 @@ export function AnimatedBoard({ mate, playing }: AnimatedBoardProps) {
       allowDrawingArrows: false,
       showNotation: false,
       squareStyles,
-      lightSquareStyle: { backgroundColor: "#eeeeec" },
-      darkSquareStyle: { backgroundColor: "#777777" },
-      boardStyle: { borderRadius: 0 },
+      lightSquareStyle: { backgroundColor: "#d8d5c1" },
+      darkSquareStyle: { backgroundColor: "#74806d" },
+      boardStyle: { borderRadius: "8px" },
     };
   }, [currentMove, frame.pieces, mate.id, mate.orientation]);
 
   const localControlLabel = !playing
     ? `Sequence paused for ${mate.opponent}`
     : `${locallyPaused ? "Play" : "Pause"} sequence against ${mate.opponent}`;
-  const progress = frameIndex === 0
-    ? `Ready · ${mate.notation.length} moves`
-    : `Move ${frameIndex} of ${mate.notation.length} · ${currentMove?.san}`;
 
   return (
     <div className={`board-stage${resetting ? " board-stage--resetting" : ""}`} ref={stageRef}>
-      <div
-        className={`board-viewport${currentMove?.mate ? " board-viewport--mate" : ""}`}
-        role="img"
-        aria-label={`Board position from the game against ${mate.opponent}`}
-      >
-        <div className="board-render" aria-hidden="true" inert>
-          <Chessboard options={boardOptions} />
+      {boardNumber && (
+        <div className="match-topline">
+          <span>{boardNumber}</span>
+          <span>{primaryMotif}</span>
         </div>
-        {currentMove?.mate && <span className="mate-label">Checkmate</span>}
+      )}
+      <div className="agent-row agent-row-top">
+        <span className="agent-identity">
+          <i className={`agent-chip${topIsBlack ? " dark" : ""}`} aria-hidden="true" />
+          {topName}
+        </span>
+        <time className={`clock${topActive && active ? " active" : ""}`} dateTime={`PT${topClock}S`}>{formatClock(topClock)}</time>
+      </div>
+
+      <div className="board-shell">
+        <div
+          className={`board-viewport${currentMove?.mate ? " board-viewport--mate" : ""}`}
+          role="img"
+          aria-label={`Board position from the game against ${mate.opponent}`}
+        >
+          <div className="board-render" aria-hidden="true" inert>
+            <Chessboard options={boardOptions} />
+          </div>
+          {currentMove?.mate && <span className="mate-label">Checkmate</span>}
+        </div>
+        <div className="eval-track" aria-hidden="true">
+          <span className="eval-fill" style={{ transform: `scaleY(${scale})` }} />
+        </div>
+      </div>
+
+      <div className="agent-row agent-row-bottom">
+        <span className="agent-identity">
+          <i className={`agent-chip${topIsBlack ? "" : " dark"}`} aria-hidden="true" />
+          {bottomName}
+        </span>
+        <time className={`clock${bottomActive && active ? " active" : ""}`} dateTime={`PT${bottomClock}S`}>{formatClock(bottomClock)}</time>
+      </div>
+      <div className="match-foot">
+        <span className="move-notation">{moveText}</span>
+        <span className="eval-value">{evalText}</span>
       </div>
 
       <div className="sequence-control">
@@ -150,7 +208,6 @@ export function AnimatedBoard({ mate, playing }: AnimatedBoardProps) {
         >
           <span aria-hidden="true">{locallyPaused && playing ? "▶" : "Ⅱ"}</span>
         </button>
-        <p>{progress}</p>
         <div className="sequence-progress" aria-hidden="true">
           {mate.notation.map((san, index) => (
             <span
