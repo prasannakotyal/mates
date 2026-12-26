@@ -3,7 +3,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 
-BASE_URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4173/mates/"
+BASE_URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4173/"
 
 
 with sync_playwright() as playwright:
@@ -26,32 +26,17 @@ with sync_playwright() as playwright:
     page.wait_for_load_state("networkidle")
 
     site_nav = page.get_by_role("navigation", name="Site")
-    assert site_nav.get_by_role("link").count() == 1
-    assert site_nav.get_by_role("link", name="Prasanna Kotyal", exact=True).is_visible()
-    assert page.get_by_text("Back home", exact=True).count() == 0
-    assert site_nav.get_by_text("Mates", exact=True).count() == 0
-    assert (
-        page.locator('meta[name="theme-color"]').get_attribute("content") == "#ffffff"
-    )
-    assert (
-        "personal archive"
-        in page.locator('meta[property="og:description"]')
-        .get_attribute("content")
-        .lower()
-    )
+    assert site_nav.get_by_role("link", name="home", exact=True).is_visible()
+    assert site_nav.get_by_role("link", name="blog", exact=True).is_visible()
     assert page.get_by_role("heading", name="My checkmates").is_visible()
     assert page.get_by_text(
         "last five moves by each side before checkmate", exact=False
     ).is_visible()
-    assert page.get_by_text("Selected finishes first").count() == 0
     assert page.get_by_role("button", name="Load more", exact=True).is_visible()
-    assert page.get_by_text("games checked").count() == 0
-    assert page.get_by_text("All killers", exact=False).count() == 0
     archive = page.get_by_role("list", name="Checkmate archive")
     assert archive.get_by_role("listitem").count() == 12
     cards = archive.get_by_role("listitem")
-    assert cards.nth(0).get_by_text("Played as White").is_visible()
-    assert cards.nth(1).get_by_text("Played as Black").is_visible()
+    assert cards.nth(0).get_by_text("archangeliX", exact=True).is_visible()
     assert "Queen sacrifice" not in archive.inner_text()
     columns = archive.evaluate(
         "element => getComputedStyle(element).gridTemplateColumns.split(' ').length"
@@ -63,7 +48,7 @@ with sync_playwright() as playwright:
     )
     assert archive.locator("[data-piece]").count() > 0
 
-    first_move = archive.locator(".match-foot .move-notation").first
+    first_move = archive.locator(".move-row span").first
     first_text = first_move.text_content()
     page.wait_for_timeout(1100)
     assert first_move.text_content() != first_text, "board sequence did not advance"
@@ -91,6 +76,9 @@ with sync_playwright() as playwright:
     page.set_viewport_size({"width": 390, "height": 844})
     page.get_by_role("button", name="All", exact=True).click()
     page.get_by_role("button", name="smothered mate").click()
+    # Fails if a board covers the open menu.
+    page.get_by_role("option", name="knight mate").click()
+    page.get_by_role("button", name="knight mate").click()
     page.get_by_role("option", name="all patterns").click()
     page.evaluate("window.scrollTo(0, 0)")
     viewport_width, document_width = page.evaluate(

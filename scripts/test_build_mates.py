@@ -37,8 +37,34 @@ class MateRecordTests(unittest.TestCase):
         assert mate is not None
         self.assertEqual(mate["opponent"], "opponent")
         self.assertEqual(mate["matingPiece"], "queen")
-        self.assertEqual(mate["notation"], ["f3", "e5", "g4", "Qh4#"])
-        self.assertTrue(mate["frames"][-1]["move"]["mate"])
+        moves = [frame["move"]["san"] for frame in mate["frames"][1:]]
+        self.assertEqual(moves, ["f3", "e5", "g4", "Qh4#"])
+        self.assertEqual(
+            mate["frames"][-1]["fen"], "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR"
+        )
+        self.assertIsNone(mate["frames"][0]["clocks"])
+
+    def test_uses_the_recorded_clocks(self) -> None:
+        source = SourceGame(
+            platform="Chess.com",
+            account="yamaguru",
+            url="https://www.chess.com/game/live/example",
+            time_class="blitz",
+            pgn='''[White "opponent"]
+[Black "yamaguru"]
+[TimeControl "180+2"]
+[Result "0-1"]
+
+1. f3 {[%clk 0:02:58.9]} e5 {[%clk 0:03:01]} 2. g4 {[%clk 0:02:50]} Qh4# {[%clk 0:03:00.5]} 0-1''',
+        )
+
+        mate = mate_record(source)
+
+        assert mate is not None
+        clocks = [frame["clocks"] for frame in mate["frames"]]
+        self.assertEqual(clocks[0], {"white": 180, "black": 180})
+        self.assertEqual(clocks[1], {"white": 178, "black": 180})
+        self.assertEqual(clocks[-1], {"white": 170, "black": 180})
 
     def test_rejects_a_resignation_position(self) -> None:
         source = SourceGame(

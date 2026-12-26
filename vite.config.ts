@@ -2,7 +2,8 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  base: "/mates/",
+  // Relative paths, because the main site serves this build at /checkmates/.
+  base: "./",
   plugins: [react()],
   test: {
     environment: "jsdom",

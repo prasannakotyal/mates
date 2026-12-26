@@ -10,7 +10,6 @@ import time
 import urllib.request
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +17,7 @@ import chess
 import chess.pgn
 
 
-USER_AGENT = "mates/0.1 (+https://prasannakotyal.com/mates/)"
+USER_AGENT = "checkmates/1.0 (+https://prasannakotyal.com/checkmates/)"
 CHESS_COM_ACCOUNTS = ("yamaguru", "pksike")
 LICHESS_ACCOUNTS = ("epictrash", "kotyalprasanna")
 PIECE_VALUES = {
@@ -37,6 +36,8 @@ PIECE_NAMES = {
     chess.QUEEN: "queen",
     chess.KING: "king",
 }
+
+RANKING_ONLY = ("materialBefore", "checkingMoves", "matingPiece")
 
 
 @dataclass(frozen=True)
@@ -123,69 +124,46 @@ def parse_date(headers: chess.pgn.Headers) -> str:
     return date.replace(".", "-")
 
 
-def piece_frames(board: chess.Board, moves: list[chess.Move]) -> tuple[list[dict], list[dict]]:
-    ids: dict[chess.Square, str] = {}
-    counters: dict[str, int] = {}
-    for square, piece in board.piece_map().items():
-        prefix = f"{'w' if piece.color else 'b'}{piece.symbol().lower()}"
-        counters[prefix] = counters.get(prefix, 0) + 1
-        ids[square] = f"{prefix}{counters[prefix]}"
+def start_clock(time_control: str) -> int | None:
+    """Seconds each side starts with. Daily games ("1/86400") have no clock."""
+    base = time_control.split("+")[0]
+    return int(base) if base.isdigit() else None
 
-    def snapshot(move: dict[str, Any] | None) -> dict[str, Any]:
-        pieces = []
-        for square, piece in board.piece_map().items():
-            pieces.append(
-                {
-                    "id": ids[square],
-                    "color": "white" if piece.color else "black",
-                    "type": PIECE_NAMES[piece.piece_type],
-                    "square": chess.square_name(square),
-                }
-            )
-        return {"pieces": pieces, "move": move}
 
-    frames = [snapshot(None)]
-    move_details = []
-    for move in moves:
-        moving_piece = board.piece_at(move.from_square)
-        assert moving_piece is not None
-        san = board.san(move)
-        is_capture = board.is_capture(move)
-        captured_piece = board.piece_at(move.to_square)
-        captured_value = PIECE_VALUES[captured_piece.piece_type] if captured_piece else 0
+def replay_frames(
+    nodes: list[chess.pgn.ChildNode], start_index: int, time_control: str
+) -> list[dict[str, Any]]:
+    """One frame per position: the board, the move that led to it, and both clocks."""
+    clocks = dict.fromkeys(("white", "black"), start_clock(time_control))
 
-        moving_id = ids.pop(move.from_square)
-        if board.is_en_passant(move):
-            captured_square = move.to_square - 8 if moving_piece.color else move.to_square + 8
-            ids.pop(captured_square)
-            captured_value = PIECE_VALUES[chess.PAWN]
-        elif is_capture:
-            ids.pop(move.to_square)
+    def record_clock(node: chess.pgn.ChildNode) -> None:
+        clock = node.clock()
+        mover = "black" if node.turn() else "white"
+        clocks[mover] = None if clock is None else int(clock)
 
-        if board.is_castling(move):
-            rank = chess.square_rank(move.from_square)
-            rook_from = chess.square(7 if chess.square_file(move.to_square) == 6 else 0, rank)
-            rook_to = chess.square(5 if chess.square_file(move.to_square) == 6 else 3, rank)
-            ids[rook_to] = ids.pop(rook_from)
+    for node in nodes[:start_index]:
+        record_clock(node)
 
-        move_detail = {
-            "uci": move.uci(),
-            "san": san,
-            "from": chess.square_name(move.from_square),
-            "to": chess.square_name(move.to_square),
-            "color": "white" if moving_piece.color else "black",
-            "piece": PIECE_NAMES[move.promotion or moving_piece.piece_type],
-            "capture": captured_value,
-            "check": board.gives_check(move),
-            "mate": False,
+    def frame(board: chess.Board, move: dict[str, Any] | None) -> dict[str, Any]:
+        has_clocks = None not in clocks.values()
+        return {
+            "fen": board.board_fen(),
+            "move": move,
+            "clocks": dict(clocks) if has_clocks else None,
         }
-        board.push(move)
-        move_detail["mate"] = board.is_checkmate()
-        ids[move.to_square] = moving_id
-        move_details.append(move_detail)
-        frames.append(snapshot(move_detail))
 
-    return frames, move_details
+    frames = [frame(nodes[start_index].parent.board(), None)]
+    for node in nodes[start_index:]:
+        record_clock(node)
+        board = node.board()
+        move = {
+            "san": node.san(),
+            "from": chess.square_name(node.move.from_square),
+            "to": chess.square_name(node.move.to_square),
+            "color": "black" if board.turn else "white",
+        }
+        frames.append(frame(board, move))
+    return frames
 
 
 def is_smothered_mate(board: chess.Board, winner: chess.Color, mating_piece: int) -> bool:
@@ -220,7 +198,8 @@ def mate_record(source: SourceGame) -> dict[str, Any] | None:
     else:
         return None
 
-    all_moves = list(game.mainline_moves())
+    nodes = list(game.mainline())
+    all_moves = [node.move for node in nodes]
     board = game.board()
     for move in all_moves:
         board.push(move)
@@ -235,10 +214,7 @@ def mate_record(source: SourceGame) -> dict[str, Any] | None:
     initial_balance = material_balance(start_board, winner)
     queen_count_before = len(start_board.pieces(chess.QUEEN, winner))
 
-    animation_board = start_board.copy()
-    frames, move_details = piece_frames(animation_board, sequence)
-    final_board = animation_board
-    assert final_board.is_checkmate()
+    final_board = board
     final_move = sequence[-1]
     final_piece = final_board.piece_at(final_move.to_square)
     assert final_piece is not None
@@ -247,7 +223,9 @@ def mate_record(source: SourceGame) -> dict[str, Any] | None:
     assert king_square is not None
 
     winner_label = "white" if winner else "black"
-    winner_moves = [move for move in move_details if move["color"] == winner_label]
+    checking_moves = sum(
+        node.board().is_check() for node in nodes[start_index:] if node.turn() != winner
+    )
     queen_sacrifice = len(final_board.pieces(chess.QUEEN, winner)) < queen_count_before
     underpromotion = any(
         move.promotion is not None and move.promotion != chess.QUEEN for move in sequence
@@ -274,24 +252,21 @@ def mate_record(source: SourceGame) -> dict[str, Any] | None:
     game_id = source.url.rstrip("/").rsplit("/", 1)[-1]
     return {
         "id": f"{source.platform.lower().replace('.', '')}-{game_id}",
-        "platform": source.platform,
         "account": source.account,
         "url": source.url,
         "date": parse_date(headers),
         "timeClass": source.time_class,
-        "timeControl": headers.get("TimeControl", "?"),
         "orientation": winner_label,
         "opponent": opponent,
         "accountRating": int(account_rating) if account_rating.isdigit() else None,
         "opponentRating": int(opponent_rating) if opponent_rating.isdigit() else None,
-        "moveCount": (len(all_moves) + 1) // 2,
         "startMove": start_index // 2 + 1,
-        "materialBefore": initial_balance,
-        "checkingMoves": sum(move["check"] for move in winner_moves),
-        "matingPiece": PIECE_NAMES[mating_piece],
         "motifs": motifs,
-        "notation": [move["san"] for move in move_details],
-        "frames": frames,
+        "frames": replay_frames(nodes, start_index, headers.get("TimeControl", "?")),
+        # Used for ranking, then left out of the published file.
+        "materialBefore": initial_balance,
+        "checkingMoves": checking_moves,
+        "matingPiece": PIECE_NAMES[mating_piece],
     }
 
 
@@ -331,29 +306,12 @@ def main() -> None:
 
     mates = [mate for source in sources if (mate := mate_record(source)) is not None]
     mates.sort(key=ranking_key)
-    accounts = {
-        account: sum(mate["account"] == account for mate in mates)
-        for account in (*CHESS_COM_ACCOUNTS, *LICHESS_ACCOUNTS)
-    }
-    payload = {
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "sourceGames": len(sources),
-        "mateCount": len(mates),
-        "accounts": accounts,
-        "ranking": [
-            "queen sacrifice",
-            "underpromotion",
-            "smothered mate",
-            "material deficit before the final five move numbers",
-            "checking moves in the sequence",
-            "uncommon mating piece",
-            "opponent rating",
-        ],
-        "mates": mates,
-    }
+    for mate in mates:
+        for key in RANKING_ONLY:
+            del mate[key]
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, separators=(",", ":")))
-    print(json.dumps({key: payload[key] for key in ("sourceGames", "mateCount", "accounts")}, indent=2))
+    args.output.write_text(json.dumps(mates, separators=(",", ":")))
+    print(f"{len(mates)} mates from {len(sources)} games")
 
 
 if __name__ == "__main__":

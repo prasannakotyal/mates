@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatedBoard } from "./AnimatedBoard";
+import { Header } from "./Header";
 import {
   accountFilters,
-  mateData,
+  mates,
   motifFilters,
   type AccountFilter,
   type MotifFilter,
@@ -88,7 +89,7 @@ function MotifMenu({ motif, onChoose }: { motif: MotifFilter; onChoose: (next: M
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en", {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "UTC",
@@ -104,7 +105,7 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const filteredMates = useMemo(
     () =>
-      mateData.mates.filter(
+      mates.filter(
         (mate) =>
           (account === "all" || mate.account === account) &&
           (motif === "all patterns" || mate.motifs.includes(motif)),
@@ -127,27 +128,16 @@ export default function App() {
     <div className="site-shell">
       <a className="skip-link" href="#archive">Skip to the archive</a>
 
-      <header className="site-header" id="top">
-        <nav className="topbar" aria-label="Site">
-          <a className="brand" href="https://prasannakotyal.com/">Prasanna Kotyal</a>
-        </nav>
+      <Header />
 
-        <div className="archive-heading">
-          <div>
-            <p className="eyebrow">A personal record</p>
-            <h1>My checkmates</h1>
-          </div>
-          <div className="archive-summary">
-            <p>
-              Checkmates from my Chess.com games on <strong>yamaguru</strong> and
-              <strong> pksike</strong>. Each board replays the last five moves by each side
-              before checkmate.
-            </p>
-          </div>
-        </div>
-      </header>
+      <main id="archive">
+        <h1>My checkmates</h1>
+        <p className="intro">
+          Checkmates from my Chess.com games on <strong>yamaguru</strong> and{" "}
+          <strong>pksike</strong>. Each board replays the last five moves by each side before
+          checkmate.
+        </p>
 
-      <main className="archive-main" id="archive">
         <div className="control-deck">
           <nav className="account-filters" aria-label="Filter by account">
             {accountFilters.map((handle) => (
@@ -177,11 +167,11 @@ export default function App() {
 
         <ol className="mate-grid" aria-label="Checkmate archive">
           {visibleMates.map((mate) => {
-            const rank = mateData.mates.indexOf(mate) + 1;
+            const number = String(mates.indexOf(mate) + 1).padStart(2, "0");
             return (
               <li key={mate.id}>
                 <article className="mate-card">
-                  <AnimatedBoard mate={mate} playing={playing} boardNumber={`Board ${String(rank).padStart(2, "0")}`} />
+                  <AnimatedBoard mate={mate} playing={playing} title={`Board ${number}`} />
                   <footer className="card-footer">
                     <span>{formatDate(mate.date)}</span>
                     <a href={mate.url} target="_blank" rel="noreferrer">Open game <span aria-hidden="true">↗</span></a>
@@ -200,8 +190,7 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
-        <a href="https://prasannakotyal.com/">Prasanna Kotyal</a>
-        <p>Games ending in checkmate only. Resignations and timeouts are excluded.</p>
+        <span>© {new Date().getFullYear()} Prasanna Kotyal</span>
         <a href="#top">Back to top</a>
       </footer>
     </div>

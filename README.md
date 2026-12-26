@@ -1,6 +1,6 @@
-# Mates
+# Checkmates
 
-Mates is Prasanna Kotyal's personal checkmate archive. It replays the last five
+The site at https://prasannakotyal.com/checkmates/. It is Prasanna Kotyal's personal checkmate archive. It replays the last five
 moves by each side before checkmate across the Chess.com accounts `yamaguru`
 and `pksike`.
 
@@ -20,30 +20,24 @@ will not run the TypeScript application.
 ## Test and build
 
 ```bash
-npm test
-npm run test:data
-npm run build
+npm test            # interface tests, then a check of the production build
+npm run test:data   # game parser
+npm run build       # writes dist/
 ```
-
-`npm test` checks the React interface and verifies that the production
-build works at both of its addresses. `npm run test:data` checks the game
-parser and five-move sequence window.
 
 ## Deployment
 
-Pushing to `main` deploys to the Cloudflare Pages project `mates`, which runs
-`npm run build:subdomain` and serves `dist/`.
+Pushing to `main` deploys to the Cloudflare Pages project `mates`. The main
+site's repository serves that project at `/checkmates/` through
+`functions/checkmates/[[path]].js`.
 
-The public address is `https://prasannakotyal.com/checkmates/`. A Pages
-Function in the main site's repository
-(`functions/checkmates/[[path]].js`) serves this project's files there.
-`https://mates.prasannakotyal.com/` still works too. The build uses relative
-asset paths so that it runs at both addresses.
+Colors, fonts, and the header are copied from the main site. Both sites store
+the light or dark choice under the same `theme` key.
 
 ## Refresh the game data
 
 ```bash
-UV_CACHE_DIR=/tmp/mates-uv-cache uv run --with python-chess python scripts/build_mates.py
+npm run data
 ```
 
 The builder fetches complete public histories for `yamaguru` and `pksike`.

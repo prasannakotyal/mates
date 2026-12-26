@@ -1,16 +1,23 @@
 <!doctype html>
-<html lang="en" id="top">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Prasanna Kotyal's personal archive of checkmates, with the final five moves replayed from the original games." />
-    <meta name="theme-color" content="#ffffff" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("theme") === "dark" ? "dark" : "light";
+      } catch {}
+    </script>
     <link rel="canonical" href="https://prasannakotyal.com/checkmates/" />
-    <meta property="og:title" content="Mates | Prasanna Kotyal" />
+    <meta property="og:title" content="Checkmates - Prasanna Kotyal" />
     <meta property="og:description" content="A personal archive of checkmates from Prasanna Kotyal's Chess.com games." />
     <meta property="og:url" content="https://prasannakotyal.com/checkmates/" />
+    <link rel="preload" href="/src/fonts/noto-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-    <title>Mates | Prasanna Kotyal</title>
+    <title>Checkmates - Prasanna Kotyal</title>
   </head>
   <body>
     <div id="root"></div>

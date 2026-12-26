@@ -17,17 +17,19 @@ describe("mate archive", () => {
     expect(screen.queryByText(/selected finishes first/i)).not.toBeInTheDocument();
   });
 
-  it("uses one clear link back to Prasanna's home page", () => {
+  it("shares the main site's nav and theme", async () => {
+    const user = userEvent.setup();
     render(<App />);
     const siteNav = within(screen.getByRole("navigation", { name: "Site" }));
 
-    expect(siteNav.getAllByRole("link")).toHaveLength(1);
-    expect(siteNav.getByRole("link", { name: "Prasanna Kotyal" })).toHaveAttribute(
-      "href",
-      "https://prasannakotyal.com/",
-    );
-    expect(siteNav.queryByText("Back home")).not.toBeInTheDocument();
-    expect(siteNav.queryByText("Mates")).not.toBeInTheDocument();
+    expect(siteNav.getByRole("link", { name: "home" })).toHaveAttribute("href", "https://prasannakotyal.com/");
+    expect(siteNav.getByRole("link", { name: "blog" })).toHaveAttribute("href", "https://prasannakotyal.com/blog/");
+
+    await user.click(screen.getByRole("button", { name: "Toggle dark mode" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("theme")).toBe("dark");
+    await user.click(screen.getByRole("button", { name: "Toggle dark mode" }));
+    expect(localStorage.getItem("theme")).toBe("light");
   });
 
   it("filters by account and pattern", async () => {
@@ -65,7 +67,6 @@ describe("mate archive", () => {
     expect(screen.getByRole("button", { name: "All" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "@yamaguru" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "@pksike" })).toBeInTheDocument();
-    expect(screen.queryByText(/\b(?:467|246|221)\b/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\d+ mates found/)).not.toBeInTheDocument();
   });
 

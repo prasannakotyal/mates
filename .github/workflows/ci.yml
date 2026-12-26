@@ -32,5 +32,5 @@ jobs:
       - name: Test the game data builder
         run: npm run test:data
 
-      - name: Build the subdomain site
-        run: npm run build:subdomain
+      - name: Build the site
+        run: npm run build

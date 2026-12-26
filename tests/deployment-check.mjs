@@ -9,13 +9,13 @@ import test from "node:test";
 const execFileAsync = promisify(execFile);
 const projectRoot = new URL("../", import.meta.url).pathname;
 
-test("the production build works at / and at /checkmates/", async () => {
-  const outputDirectory = await mkdtemp(join(tmpdir(), "mates-subdomain-"));
+test("the production build works under /checkmates/", async () => {
+  const outputDirectory = await mkdtemp(join(tmpdir(), "checkmates-build-"));
 
   try {
     await execFileAsync(
       "npm",
-      ["run", "build:subdomain", "--", "--outDir", outputDirectory],
+      ["run", "build", "--", "--outDir", outputDirectory],
       { cwd: projectRoot },
     );
     const html = await readFile(join(outputDirectory, "index.html"), "utf8");
@@ -24,9 +24,8 @@ test("the production build works at / and at /checkmates/", async () => {
     assert.match(html, /href="\.\/favicon\.svg"/);
     assert.match(html, /rel="canonical" href="https:\/\/prasannakotyal\.com\/checkmates\/"/);
     assert.match(html, /property="og:url" content="https:\/\/prasannakotyal\.com\/checkmates\/"/);
-    assert.doesNotMatch(html, /name="description" content="[^"]*\b467\b/);
-    assert.doesNotMatch(html, /property="og:description" content="[^"]*\b467\b/);
-    assert.doesNotMatch(html, /\/mates\//);
+    assert.match(html, /rel="preload" href="\.\/assets\/noto-sans[^"]*\.woff2"/);
+    assert.doesNotMatch(html, /mates\.prasannakotyal\.com|\/mates\//);
   } finally {
     await rm(outputDirectory, { recursive: true });
   }
