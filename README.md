@@ -25,53 +25,20 @@ npm run test:data
 npm run build
 ```
 
-`npm test` checks the React interface and verifies that the standalone build
-does not depend on the `/mates/` path. `npm run test:data` checks the game
+`npm test` checks the React interface and verifies that the production
+build works at both of its addresses. `npm run test:data` checks the game
 parser and five-move sequence window.
 
-There are two production targets:
+## Deployment
 
-```bash
-# prasannakotyal.com/mates/
-npm run build
+Pushing to `main` deploys to the Cloudflare Pages project `mates`, which runs
+`npm run build:subdomain` and serves `dist/`.
 
-# mates.prasannakotyal.com
-npm run build:subdomain
-```
-
-Both commands write the finished site to `dist/`.
-
-## Recommended deployment
-
-Deploy this repository as its own Cloudflare Pages project at
-`mates.prasannakotyal.com`. Keep `prasannakotyal.com/mates/` as a redirect so
-old links continue to work.
-
-No second domain purchase is needed. `mates` is a subdomain of the existing
-`prasannakotyal.com` domain.
-
-For a Git-backed Pages project:
-
-1. Create a public GitHub repository named `mates` and push this project.
-2. Connect that repository to a new Cloudflare Pages project.
-3. Set the build command to `npm run build:subdomain`.
-4. Set the output directory to `dist` and the Node.js version to 22.
-5. In the Pages project, add `mates.prasannakotyal.com` under Custom domains.
-6. After the hostname is active, point the main site's Mates link at it and
-   redirect `/mates/` to the subdomain.
-
-Cloudflare can also host the project without GitHub:
-
-```bash
-npm run build:subdomain
-npx wrangler pages deploy dist --project-name=mates
-```
-
-Cloudflare does not let a Direct Upload Pages project switch to Git integration
-later. If the source will probably become public, start with Git integration.
-
-- [Cloudflare Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
-- [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+The public address is `https://prasannakotyal.com/checkmates/`. A Pages
+Function in the main site's repository
+(`functions/checkmates/[[path]].js`) serves this project's files there.
+`https://mates.prasannakotyal.com/` still works too. The build uses relative
+asset paths so that it runs at both addresses.
 
 ## Refresh the game data
 

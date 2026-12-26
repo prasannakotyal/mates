@@ -9,7 +9,7 @@ import test from "node:test";
 const execFileAsync = promisify(execFile);
 const projectRoot = new URL("../", import.meta.url).pathname;
 
-test("the standalone build has no /mates/ asset dependency", async () => {
+test("the production build works at / and at /checkmates/", async () => {
   const outputDirectory = await mkdtemp(join(tmpdir(), "mates-subdomain-"));
 
   try {
@@ -20,10 +20,10 @@ test("the standalone build has no /mates/ asset dependency", async () => {
     );
     const html = await readFile(join(outputDirectory, "index.html"), "utf8");
 
-    assert.match(html, /src="\/assets\//);
-    assert.match(html, /href="\/favicon\.svg"/);
-    assert.match(html, /rel="canonical" href="https:\/\/mates\.prasannakotyal\.com\/"/);
-    assert.match(html, /property="og:url" content="https:\/\/mates\.prasannakotyal\.com\/"/);
+    assert.match(html, /src="\.\/assets\//);
+    assert.match(html, /href="\.\/favicon\.svg"/);
+    assert.match(html, /rel="canonical" href="https:\/\/prasannakotyal\.com\/checkmates\/"/);
+    assert.match(html, /property="og:url" content="https:\/\/prasannakotyal\.com\/checkmates\/"/);
     assert.doesNotMatch(html, /name="description" content="[^"]*\b467\b/);
     assert.doesNotMatch(html, /property="og:description" content="[^"]*\b467\b/);
     assert.doesNotMatch(html, /\/mates\//);
